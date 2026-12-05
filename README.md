@@ -5,7 +5,7 @@
 
 **额度可视化 · 用量预测 · 自动同步**
 
-当前版本：`v1.1.3` · 2026-11-25 · Apple Silicon / macOS 14+
+当前版本：`v1.2.0` · 2026-12-05 · Apple Silicon / macOS 14+
 
 [下载安装包](https://github.com/sixwei2025/huixin-token-manager/releases/latest) · [更新记录](CHANGELOG.md) · [MIT 许可](LICENSE)
 
@@ -27,13 +27,13 @@ https://github.com/sixwei2025/huixin-token-manager
 
 ## 一、只做两件事
 
-**看清额度：** 一个原创三栏面板显示 Codex、Antigravity、WorkBuddy。分别展示短周期、每周额度、Gemini 与 Claude/GPT 周期，以及 WorkBuddy 总积分和可用积分。Grok Bot 已移除。
+**看清额度：** 一个原创四栏面板显示 Codex、Claude Code、Antigravity、WorkBuddy。分别展示短周期、每周额度、Gemini 与 Claude/GPT 周期，以及 WorkBuddy 总积分和可用积分。Grok Bot 已移除。
 
 **把握节奏：** 用量预测优先参考有效的近期消耗记录，数据不足时使用 CodexBarCore 返回的真实周期均速预测。未提供周期且历史不足时显示正在积累记录，绝不编造耗尽时间。额度恢复、充值、套餐容量变化后重新计算近期趋势。
 
 <img src="assets/showcase/01-app-demo.png" alt="原创三栏面板，明确标记演示数据" width="100%" />
 
-截图使用本应用演示模式，展示数值不代表任何真实账号。应用图标、页面图标与菜单栏采用同一套三柱标识。右上角菜单栏仅显示三柱图标，提示名称为 **汇芯 token 管家**。
+截图为早期三栏版本的演示模式，展示数值不代表任何真实账号。应用图标、页面图标与菜单栏采用同一套三柱标识。右上角菜单栏仅显示三柱图标，提示名称为 **汇芯 token 管家**。
 
 手动更新只保留右上角一个按钮，卡片内不重复放刷新按钮。菜单栏有启动位置自检，避免更新后按钮脱离可见区域。
 
@@ -49,8 +49,9 @@ https://github.com/sixwei2025/huixin-token-manager
 | 工具 | 如何连接 |
 | --- | --- |
 | Codex | 读取上游支持的本机登录来源；需要先安装并登录 Codex / Codex CLI。 |
+| Claude Code | 在本机登录 Claude 桌面端，点“连接 Claude”，在「Claude Safe Storage」钥匙串弹窗点“始终允许”。 |
 | Antigravity | 先在本机安装并登录 Antigravity，再打开管家。 |
-| WorkBuddy | 在 Chrome 登录 `www.workbuddy.cn`，点“连接 WorkBuddy”，本人处理可能出现的系统钥匙串授权。桌面客户端登录不等于网页登录。 |
+| WorkBuddy | 在 Chrome 登录 `www.workbuddy.cn`，点“授权连接”，在「Chrome Safe Storage」钥匙串弹窗点“始终允许”（只点“允许”仅本次有效）。桌面客户端登录不等于网页登录。 |
 
 WorkBuddy 复用上游 Chrome 会话、User-Agent 匹配及官方网页计费接口适配，不读取或解密桌面客户端的加密 Token。登录或授权失效时显示连接入口并停止后台授权重试，其他服务继续刷新。会话保存在对应的读取进程内存中；重启或升级后可能需要重新连接。[详细连接说明](docs/CONNECTIONS.md)
 
@@ -58,7 +59,7 @@ WorkBuddy 复用上游 Chrome 会话、User-Agent 匹配及官方网页计费接
 
 <img src="assets/showcase/pipeline-architecture.jpg" alt="独立读取、独立刷新、缓存展示与用量预测" width="100%" />
 
-- **常驻读取：** 按服务分别运行 CodexBarCore 桥接进程，复用会话。一个服务慢，不阻塞另外两个。
+- **常驻读取：** 按服务分别运行 CodexBarCore 桥接进程，复用会话。一个服务慢，不阻塞其他服务。
 - **独立刷新：** 默认每 30 秒、低电量模式每 60 秒；唤醒或联网后自动同步。打开面板直接显示缓存，不触发整页等待。
 - **有界等待：** 常规 Codex 同步最多约 12 秒，Antigravity / WorkBuddy 最多约 20 秒；超时结束本次读取并保留上次数据。首次本人授权可等待更久。
 - **失败退避：** 临时故障逐步延长重试，最长 5 分钟；登录或授权失效则等待主动连接。每个服务独立去重。
@@ -73,7 +74,7 @@ WorkBuddy 复用上游 Chrome 会话、User-Agent 匹配及官方网页计费接
 
 本项目直接复用 **CodexBarCore v0.85.0** 的读取、凭据来源选择、WorkBuddy 网页计费适配、浏览器会话保护和周期均速预测，固定提交为 `5dd48cab770a326691b25a124d37ffee12c5f7ac`。这些能力源于上游，不能归为我们的原创。
 
-汇芯原创部分是三栏中文界面、统一视觉图标、按服务隔离的进程管理、轻量自动同步、匿名近期趋势与预测展示。没有复制上游界面布局或使用上游截图冒充本产品。
+汇芯原创部分是四栏中文界面、统一视觉图标、按服务隔离的进程管理、轻量自动同步、匿名近期趋势与预测展示。没有复制上游界面布局或使用上游截图冒充本产品。
 
 CodexBar 使用 MIT 许可，允许在保留许可与版权声明的条件下复用。本项目保留 [NOTICE](NOTICE)、[依赖许可](licenses/) 和应用内来源入口。构建中仅对上游一个函数加编译兼容注解，保留授权与拒绝机制，详见 [补丁脚本](scripts/prepare-bridge.py)。
 

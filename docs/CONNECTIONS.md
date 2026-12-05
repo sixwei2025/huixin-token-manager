@@ -28,3 +28,7 @@ WorkBuddy 网页会话与浏览器 User-Agent 绑定，上游会匹配已安装 
 ## 来源
 
 感谢 Peter Steinberger / CodexBar 社区：https://github.com/steipete/CodexBar （MIT）。保留上游授权、拒绝冷却及临时签名应用的内存会话保护，不关闭系统安全功能。
+
+## Claude Code
+
+优先读取本机 Claude 桌面端登录态。首次点“连接 Claude”时在「Claude Safe Storage」钥匙串弹窗点“始终允许”；只点“允许”仅本次有效，后台刷新会再次提示未授权。后台刷新绝不弹框。

@@ -61,6 +61,7 @@ func meter(_ label: String, _ r: Rate, amount: String? = nil) -> Meter {
 }
 let providers = [
     QuotaCard(id: "codex", name: "Codex", subtitle: "OpenAI"),
+    QuotaCard(id: "claude", name: "Claude Code", subtitle: "Anthropic"),
     QuotaCard(id: "antigravity", name: "Antigravity", subtitle: "Gemini · Claude / GPT"),
     QuotaCard(id: "workbuddy", name: "WorkBuddy", subtitle: "积分概览")
 ]

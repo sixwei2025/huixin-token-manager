@@ -33,7 +33,7 @@ struct HuixinQuotaApp: App {
     var body: some Scene {
         MenuBarExtra {
             Dashboard(store: store)
-                .frame(width: 960, height: 520)
+                .frame(width: 940, height: 520)
         } label: {
             Image(nsImage: BrandMark.menuBarImage())
         }

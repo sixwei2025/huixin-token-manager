@@ -30,6 +30,7 @@ func resetText(_ date: Date?) -> String {
             }
             switch card.id {
             case "codex": card.meters = [sample("5 小时", 85), sample("每周", 62)]
+            case "claude": card.meters = [sample("5 小时", 82), sample("每周", 58)]
             case "antigravity": card.meters = [sample("Gemini · 5 小时", 78), sample("Gemini · 每周", 71), sample("Claude/GPT · 5 小时", 73), sample("Claude/GPT · 每周", 65)]
             case "cursor": card.meters = [sample("每周", 45)]
             default:
@@ -46,7 +47,7 @@ func resetText(_ date: Date?) -> String {
             NSApp.activate(ignoringOtherApps: true)
             return
         }
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 520), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 940, height: 520), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         w.title = "汇芯 token 管家"
         w.contentView = NSHostingView(rootView: Dashboard(store: store))
         w.isReleasedWhenClosed = false
@@ -77,6 +78,7 @@ func runCLIArgsIfNeeded() {
                 let c = try decodeCard(id: name, data: Data(contentsOf: URL(fileURLWithPath: dir + "/" + name + "-final.json")))
                 precondition(!c.meters.isEmpty)
                 if name == "codex" { precondition(c.meters.count == 2 && c.meters[0].remaining == 95 && c.meters[1].label == "每周") }
+                if name == "claude" { precondition(c.meters.count == 2 && c.meters[0].remaining == 88 && c.meters[1].label == "每周") }
                 if name == "antigravity" { precondition(c.meters.count == 4 && c.meters[2].remaining == 0) }
                 if name == "cursor" { precondition(c.meters.count == 1 && c.meters[0].remaining == 0) }
                 if name == "workbuddy" { precondition(c.meters[0].amount == "3,120 积分" && c.meters[0].label == "可用积分" && c.totalCredits == "5,000 积分") }

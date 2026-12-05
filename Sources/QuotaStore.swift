@@ -111,8 +111,11 @@ import Network
     func manualRefresh() {
         guard !CommandLine.arguments.contains("--demo") else { return }
         for provider in providers where !loading.contains(provider.id) {
-            // Manual refresh retries native providers and quietly re-checks cached WorkBuddy sessions without prompting.
-            let shouldConnect = blocked.contains(provider.id) && provider.id != "workbuddy"
+            // Manual refresh is a user action: when a browser-backed service is waiting on Keychain consent,
+            // let the system dialog appear. Expired web sessions are still re-checked silently.
+            let browserBacked = provider.id == "workbuddy" || provider.id == "claude"
+            let needsConsent = cards.first { $0.id == provider.id }?.connectionIssue == .keychainPermission
+            let shouldConnect = blocked.contains(provider.id) && (!browserBacked || needsConsent)
             launch(provider.id, connect: shouldConnect)
         }
     }

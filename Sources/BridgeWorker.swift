@@ -3,7 +3,7 @@ import Foundation
 /// Each provider owns its process and in-memory sessions. A slow browser or network never blocks another provider.
 final class BridgeWorker {
     private static let workers: [String: BridgeWorker] = Dictionary(uniqueKeysWithValues:
-        ["codex", "antigravity", "workbuddy"].map { ($0, BridgeWorker()) })
+        ["codex", "claude", "antigravity", "workbuddy"].map { ($0, BridgeWorker()) })
     private let requestLock = NSLock()
     private let processLock = NSLock()
     private var process: Process?
@@ -36,13 +36,19 @@ final class BridgeWorker {
         let isKeychainPermission = [
             "keychain permission",
             "chrome cookie access needs keychain",
+            "claude safe storage",
+            "no readable claude desktop session",
             "keychain access",
         ].contains { lower.contains($0) }
         let isAuthExpired = [
             "workbuddy session expired",
             "no workbuddy session cookies",
+            "no claude session key",
+            "claude session",
             "cookies are disabled",
             "sign in at www.workbuddy.cn",
+            "sign in to claude",
+            "claude.ai",
             "http 401",
             "status 401",
             "unauthorized",
@@ -51,13 +57,22 @@ final class BridgeWorker {
             "please log in",
             "re-authenticate",
         ].contains { lower.contains($0) }
-        let isGenericAuth = provider != "workbuddy" && ["login", "log in", "authentication", "unauthorized", "401"].contains { lower.contains($0) }
+        let isGenericAuth = provider != "workbuddy" && provider != "claude" && ["login", "log in", "authentication", "unauthorized", "401"].contains { lower.contains($0) }
         if provider == "workbuddy" {
             if isKeychainPermission {
                 return ("需在钥匙串弹窗点击「始终允许」以永久授权", true, .keychainPermission)
             }
             if isAuthExpired {
                 return ("Chrome 中 WorkBuddy 登录已过期，请刷新官网", true, .sessionExpired)
+            }
+            return ("服务暂时不可用，稍后自动重试", false, nil)
+        }
+        if provider == "claude" {
+            if isKeychainPermission {
+                return ("需在钥匙串弹窗点击「始终允许」以永久授权", true, .keychainPermission)
+            }
+            if isAuthExpired || ["oauth", "credential", "session key", "not logged in"].contains(where: { lower.contains($0) }) {
+                return ("未检测到 Claude 登录态，请登录或授权连接", true, .sessionExpired)
             }
             return ("服务暂时不可用，稍后自动重试", false, nil)
         }
@@ -91,7 +106,7 @@ final class BridgeWorker {
         guard requestLock.try() else { return FetchResult(data: nil, error: "该服务正在同步") }
         defer { requestLock.unlock() }
         let started = Date()
-        let timeout: TimeInterval = connect ? 120 : (provider == "codex" ? 12 : (provider == "workbuddy" ? 45 : 20))
+        let timeout: TimeInterval = connect ? 120 : (provider == "codex" ? 12 : (provider == "workbuddy" ? 45 : (provider == "claude" ? 30 : 20)))
         do {
             let (child, input, output) = try start()
             var data = try JSONSerialization.data(withJSONObject: ["provider": provider, "connect": connect])

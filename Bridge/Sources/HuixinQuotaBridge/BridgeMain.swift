@@ -28,7 +28,7 @@ struct Response: Encodable {
         return result
     }
     static func fetch(_ request: Request) async -> Response {
-        guard let provider = UsageProvider(rawValue: request.provider), ["codex", "antigravity", "workbuddy"].contains(request.provider) else {
+        guard let provider = UsageProvider(rawValue: request.provider), ["codex", "antigravity", "workbuddy", "claude"].contains(request.provider) else {
             return Response(provider: request.provider, usage: nil, error: "Unsupported provider")
         }
         let config = try? CodexBarConfigStore().load()
@@ -36,12 +36,30 @@ struct Response: Encodable {
         let env = ProviderConfigEnvironment.applyProviderConfigOverrides(base: ProcessInfo.processInfo.environment, provider: provider, config: providerConfig)
         let descriptor = ProviderDescriptorRegistry.descriptor(for: provider)
         let contribution = descriptor.settingsSection.credentialContribution(context: ProviderCredentialSettingsContext(config: providerConfig, account: nil))
-        let settings = contribution.map { ProviderSettingsSnapshot(contributions: [$0]) }
-        let context = ProviderFetchContext(runtime: request.provider == "workbuddy" ? .app : .cli, sourceMode: request.provider == "workbuddy" ? .web : .auto, includeCredits: false,
-            includeOptionalUsage: true, webTimeout: request.provider == "workbuddy" ? 25 : 12, webDebugDumpHTML: false, verbose: false,
-            env: env, settings: settings, fetcher: UsageFetcher(), claudeFetcher: ClaudeUsageFetcher(browserDetection: BrowserDetection()),
-            browserDetection: BrowserDetection(), persistsCLISessions: true)
-        func runOnce() async -> ProviderFetchOutcome {
+        let settings: ProviderSettingsSnapshot?
+        if request.provider == "claude" {
+            let existing = contribution.flatMap { ProviderSettingsSnapshot(contributions: [$0]).claude }
+            let claudeSettings = ClaudeProviderSettings(
+                usageDataSource: existing?.usageDataSource ?? .auto,
+                webExtrasEnabled: existing?.webExtrasEnabled ?? false,
+                cookieSource: existing?.cookieSource ?? .auto,
+                manualCookieHeader: existing?.manualCookieHeader,
+                organizationID: existing?.organizationID,
+                desktopCookiesEnabled: true
+            )
+            settings = ProviderSettingsSnapshot(contributions: [.claude(claudeSettings)])
+        } else {
+            settings = contribution.map { ProviderSettingsSnapshot(contributions: [$0]) }
+        }
+        let isBrowserBacked = request.provider == "workbuddy" || request.provider == "claude"
+        // An explicit connect may wait on a system Keychain dialog, so give the user time to answer it
+        // (the app-side process timeout is 120s).
+        let webTimeout: TimeInterval = isBrowserBacked ? (request.connect ? 100 : 25) : 12
+        func runOnce(_ sourceMode: ProviderSourceMode) async -> ProviderFetchOutcome {
+            let context = ProviderFetchContext(runtime: isBrowserBacked ? .app : .cli, sourceMode: sourceMode, includeCredits: false,
+                includeOptionalUsage: true, webTimeout: webTimeout, webDebugDumpHTML: false, verbose: false,
+                env: env, settings: settings, fetcher: UsageFetcher(), claudeFetcher: ClaudeUsageFetcher(browserDetection: BrowserDetection()),
+                browserDetection: BrowserDetection(), persistsCLISessions: true)
             if request.connect {
                 return await BrowserCookieAccessGate.withExplicitRetry(bypassingCooldown: true) {
                     await ProviderInteractionContext.$current.withValue(.userInitiated) {
@@ -53,7 +71,14 @@ struct Response: Encodable {
                 await descriptor.fetchOutcome(context: context)
             }
         }
-        var outcome = await runOnce()
+        // Claude: read the signed-in Claude desktop session first. Upstream Auto starts with the Claude Code CLI
+        // OAuth item, which is stale or absent on desktop-only installs and masks the real web error.
+        let primaryMode: ProviderSourceMode = isBrowserBacked ? .web : .auto
+        var outcome = await runOnce(primaryMode)
+        if request.provider == "claude", case .failure = outcome.result {
+            let fallback = await runOnce(.auto)
+            if case .success = fallback.result { outcome = fallback }
+        }
         // Right after wake/unlock, Keychain or network may be momentarily unavailable; one short silent retry
         // prevents a transient wake race from marking WorkBuddy offline.
         if !request.connect, request.provider == "workbuddy", case .failure(let firstError) = outcome.result {
@@ -61,7 +86,7 @@ struct Response: Encodable {
             let definitiveAuth = ["session expired", "no workbuddy session cookies", "cookies are disabled", "http 401", "keychain permission"].contains { lower.contains($0) }
             if !definitiveAuth {
                 try? await Task.sleep(nanoseconds: 1_500_000_000)
-                outcome = await runOnce()
+                outcome = await runOnce(primaryMode)
             }
         }
         switch outcome.result {
