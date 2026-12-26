@@ -3,6 +3,7 @@ import SwiftUI
 import Network
 
 @MainActor final class QuotaStore: ObservableObject {
+    let tokens = TokenStore()
     @Published var cards = providers
     @Published var connecting: Set<String> = []
     @Published var loading: Set<String> = []
@@ -29,6 +30,7 @@ import Network
         }
     }
     func start(refreshImmediately: Bool = true) {
+        tokens.start()
         refreshTask?.cancel()
         if refreshImmediately { refresh() }
         refreshTask = Task { [weak self] in

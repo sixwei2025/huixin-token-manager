@@ -24,7 +24,7 @@ struct HuixinQuotaApp: App {
                 quotaStore.start(refreshImmediately: !connectOnStart)
                 if connectOnStart { quotaStore.connect("workbuddy") }
             }
-            if CommandLine.arguments.contains("--show") {
+            if CommandLine.arguments.contains("--show") || CommandLine.arguments.contains("--tokens") {
                 AppWindowHelper.shared.showWindow(store: quotaStore)
             }
         }

@@ -13,6 +13,9 @@ Copyright (c) 2026 袁六伟 · 台州汇芯，MIT。
 
 桥接程序从固定的 CodexBarCore 源码编译，标准输入/输出通信，不监听网络端口。
 会话由上游机制保存在读取进程内存中，不将 Cookie 或原始登录响应写入本项目的缓存。
-保留浏览器授权、拒绝冷却与凭据验证机制。
+保留浏览器授权、拒绝冷却与凭据验证机制。发行版仅使用随附资源，移除开发机绝对路径回退。
 对 BrowserCookieAccessGate.withAccessFailureObserver 保留单函数 @_optimize(none) 编译兼容注解；不改变授权策略。
 上游及依赖许可随应用放在 Contents/Resources/Licenses，源码构建可追踪并复现。
+
+Token 历史统计在本机解析原生用量，Antigravity 参考 CodexBarCore 的元数据字段。
+Zstandard © Meta Platforms, Inc. and affiliates，经 BSD 许可静态链接，见 Licenses/Zstandard-BSD.txt。

@@ -4,6 +4,7 @@ import SwiftUI
 struct Dashboard: View {
     @ObservedObject var store: QuotaStore
     @State private var details = false
+    @State private var showTokens = CommandLine.arguments.contains("--tokens")
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 12) {
@@ -13,9 +14,14 @@ struct Dashboard: View {
                     Text("看清额度，把握节奏").font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 Spacer()
+                Picker("面板",selection:$showTokens) {
+                    Text("额度概览").tag(false)
+                    Text("Token 消耗").tag(true)
+                }.pickerStyle(.segmented).labelsHidden().frame(width:222)
+                Spacer()
                 Circle().fill(Color.green).frame(width: 5, height: 5)
                 Text("自动同步").font(.system(size: 11)).foregroundStyle(.secondary)
-                Button { store.manualRefresh() } label: { Label("更新", systemImage: "arrow.clockwise") }
+                Button { if showTokens { store.tokens.refresh(force:true) } else { store.manualRefresh() } } label: { Label("更新", systemImage: "arrow.clockwise") }
                     .disabled(CommandLine.arguments.contains("--demo")).controlSize(.small)
                 Menu {
                     Button("连接与来源") { details = true }
@@ -24,18 +30,22 @@ struct Dashboard: View {
                     Button("退出汇芯 token 管家") { NSApp.terminate(nil) }
                 } label: { Image(systemName: "ellipsis") }.menuStyle(.borderlessButton).frame(width: 22)
             }
-            HStack(alignment: .top, spacing: 10) {
-                ForEach(store.cards) { card in
-                    ProviderPanel(card: card, loading: store.loading.contains(card.id),
-                        connecting: store.connecting.contains(card.id), blocked: store.blocked.contains(card.id),
-                        connect: { store.connect(card.id) })
+            if showTokens {
+                TokenPanel(store:store.tokens).frame(height:403)
+            } else {
+                HStack(alignment: .top, spacing: 10) {
+                    ForEach(store.cards) { card in
+                        ProviderPanel(card: card, loading: store.loading.contains(card.id),
+                            connecting: store.connecting.contains(card.id), blocked: store.blocked.contains(card.id),
+                            connect: { store.connect(card.id) })
+                    }
                 }
+                HStack {
+                    Text(CommandLine.arguments.contains("--demo") ? "演示数据" : "每 30 秒独立更新 · 唤醒与联网后自动同步")
+                    Spacer()
+                    Button("连接与来源") { details = true }.buttonStyle(.plain)
+                }.font(.system(size: 10)).foregroundStyle(.secondary)
             }
-            HStack {
-                Text(CommandLine.arguments.contains("--demo") ? "演示数据" : "每 30 秒独立更新 · 唤醒与联网后自动同步")
-                Spacer()
-                Button("连接与来源") { details = true }.buttonStyle(.plain)
-            }.font(.system(size: 10)).foregroundStyle(.secondary)
         }
         .padding(18).frame(width: 940, height: 520)
         .background(Color(nsColor: .windowBackgroundColor))
@@ -46,7 +56,7 @@ struct Dashboard: View {
                     Image(nsImage: BrandMark.image(size: 30))
                     Text("汇芯 token 管家").font(.title2.bold())
                 }
-                Text("只看额度与预测").font(.headline)
+                Text("额度与用量预测").font(.headline)
                 Text("Codex 与 Antigravity 读取本机已登录的账号。Claude Code 自动读取本机 OAuth / Claude Desktop / Chrome 登录态；WorkBuddy 使用 Chrome 中已登录的官网会话，连接一次后由常驻读取进程复用。")
                 HStack {
                     Text("Claude Code").bold()
@@ -66,6 +76,8 @@ struct Dashboard: View {
                     .foregroundStyle(.secondary)
                 Divider()
                 Text("预测参考真实周期内的平均用量，结合近期消耗记录；额度恢复或充值后重新计算。预测是估计值，会随使用强度变化。")
+                Text("Token 消耗").font(.headline)
+                Text("按本机时区统计自然月、季度和年度。首次从本机历史记录回填，后续自动同步。只保存时间、工具、用量以及用于去重的摘要。缺失的历史记录、其他设备和未提供用量的请求无法计入。").foregroundStyle(.secondary)
                 Text("袁六伟 · 台州汇芯\n读取与周期预测基于 Peter Steinberger / CodexBar v0.85.0（MIT）；界面由汇芯原创。")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                 HStack {
